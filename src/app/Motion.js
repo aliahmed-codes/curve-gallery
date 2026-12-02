@@ -5,6 +5,17 @@ export default class Motion {
     return current + (target - current) * (1 - Math.exp(-rate * dt));
   }
 
+  static spring(current, target, state, smoothTime, dt) {
+    const omega = 2 / smoothTime;
+    const x = omega * dt;
+    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = current - target;
+    const temp = (state.v + omega * change) * dt;
+
+    state.v = (state.v - omega * temp) * decay;
+    return target + (change + temp) * decay;
+  }
+
   static clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
