@@ -2,6 +2,8 @@ import Stage from "./Stage";
 import Input from "./Input";
 import Carousel from "./Carousel";
 import Gallery from "./Gallery";
+import TitleRoll from "./TitleRoll";
+import Progress from "./Progress";
 import { PROJECTS } from "./config";
 
 class App {
@@ -11,9 +13,10 @@ class App {
     this.input = new Input(this.stage.canvas);
     this.carousel = new Carousel(this.stage.scene);
     this.gallery = new Gallery(this.stage.scene, this.stage);
+    this.roll = new TitleRoll(document.querySelector(".roll"));
+    this.progress = new Progress(document.querySelector(".progress"), PROJECTS.length, (i) => this.select(i));
     this.ui = {
       current: document.querySelector(".top__current"),
-      title: document.querySelector(".caption__title"),
       meta: document.querySelector(".caption__meta"),
       detailTitle: document.querySelector(".detail__title"),
       detailMeta: document.querySelector(".detail__meta"),
@@ -24,7 +27,7 @@ class App {
 
     this.bind();
     this.stage.resize();
-    this.label(0);
+    this.label(0, 1);
     requestAnimationFrame((now) => this.tick(now));
   }
 
@@ -56,10 +59,14 @@ class App {
     });
   }
 
+  select(index) {
+    if (!this.gallery.isOpen) this.carousel.goTo(index);
+  }
+
   click(x, y) {
     if (this.gallery.isOpen) return;
 
-    const index = this.carousel.hit(x, y, this.stage.camera);
+    const { index } = this.carousel.hit(x, y, this.stage.camera);
 
     if (index < 0) return;
     if (index === this.carousel.active) this.open(index);
@@ -67,7 +74,7 @@ class App {
   }
 
   open(index) {
-    this.label(index);
+    this.label(index, 1);
     this.carousel.show(false);
     this.gallery.open(index);
     this.root.classList.add("is-gallery");
@@ -80,13 +87,13 @@ class App {
     this.root.classList.remove("is-gallery");
   }
 
-  label(index) {
+  label(index, direction) {
     if (index === this.shown) return;
 
     const project = PROJECTS[index];
     this.shown = index;
+    this.roll.set(project.title, direction);
     this.ui.current.textContent = String(index + 1).padStart(2, "0");
-    this.ui.title.textContent = project.title;
     this.ui.meta.textContent = `${project.kind}, ${project.year}`;
     this.ui.detailTitle.textContent = project.title;
     this.ui.detailMeta.textContent = `${project.kind}, ${project.year}`;
@@ -100,14 +107,15 @@ class App {
     const pointer = this.input.pointer;
 
     if (!open) {
-      const over = this.carousel.hit(pointer.x, pointer.y, this.stage.camera);
-      this.carousel.hover(over);
-      document.body.classList.toggle("is-hovering", over >= 0 && !this.input.down);
-      this.label(this.carousel.active);
+      const hit = this.carousel.hit(pointer.x, pointer.y, this.stage.camera);
+      this.carousel.hover(hit);
+      document.body.classList.toggle("is-hovering", hit.index >= 0 && !this.input.down);
+      this.label(this.carousel.active, this.carousel.velocity >= 0 ? 1 : -1);
     }
 
     this.carousel.update(dt, this.input.down && !open);
     this.gallery.update(dt);
+    this.progress.update(this.carousel.position);
     this.stage.update(dt, pointer, open ? this.gallery.velocity * 0.2 : this.carousel.velocity);
     this.stage.render();
 

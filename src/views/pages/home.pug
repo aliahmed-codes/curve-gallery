@@ -9,16 +9,19 @@ header.top
     |  / 08
 
 main.caption
-  svg.caption__arc(viewBox="0 0 120 22" aria-hidden="true")
-    path(d="M2 20 Q60 -6 118 20" fill="none" stroke="currentColor" stroke-width="1.5")
-  .caption__pill
-    h1.caption__title Aurora
+  h1.roll(data-dir="1" aria-label="Aurora")
   p.caption__meta Identity, 2026
 
 .detail
   button.detail__back(type="button" data-back) Back
   p.detail__title Aurora
   p.detail__meta Identity, 2026
+
+.progress
+  .progress__ticks
+  .progress__line
+    span.progress__thumb
+    span.progress__thumb
 
 footer.hint
   span Scroll or drag
