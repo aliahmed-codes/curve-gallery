@@ -1,10 +1,19 @@
 uniform float uBend;
+uniform float uCurve;
 
 varying vec2 vUv;
 
 void main() {
   vUv = uv;
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+
+  if (uCurve > 0.0001) {
+    float arc = p.x * uCurve;
+    p.x = sin(arc) / uCurve;
+    p.z += (1.0 - cos(arc)) / uCurve;
+  }
+
+  vec4 world = modelMatrix * vec4(p, 1.0);
 
   if (abs(uBend) > 0.0001) {
     float angle = world.y * uBend;
