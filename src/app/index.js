@@ -13,9 +13,8 @@ class App {
     this.gallery = new Gallery(this.stage.scene, this.stage);
     this.ui = {
       current: document.querySelector(".top__current"),
-      kind: document.querySelector(".caption__kind"),
       title: document.querySelector(".caption__title"),
-      year: document.querySelector(".caption__year"),
+      meta: document.querySelector(".caption__meta"),
       detailTitle: document.querySelector(".detail__title"),
       detailMeta: document.querySelector(".detail__meta"),
       back: document.querySelector("[data-back]"),
@@ -87,9 +86,8 @@ class App {
     const project = PROJECTS[index];
     this.shown = index;
     this.ui.current.textContent = String(index + 1).padStart(2, "0");
-    this.ui.kind.textContent = project.kind;
     this.ui.title.textContent = project.title;
-    this.ui.year.textContent = project.year;
+    this.ui.meta.textContent = `${project.kind}, ${project.year}`;
     this.ui.detailTitle.textContent = project.title;
     this.ui.detailMeta.textContent = `${project.kind}, ${project.year}`;
   }

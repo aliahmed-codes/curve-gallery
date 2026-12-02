@@ -1,7 +1,8 @@
 :root {
-  --bg: #e8e4da;
-  --ink: #14110f;
-  --muted: rgba(20, 17, 15, 0.55);
+  --bg: #0a0a0a;
+  --ink: #f2f2f2;
+  --muted: rgba(242, 242, 242, 0.5);
+  --line: rgba(242, 242, 242, 0.14);
   --gutter: clamp(18px, 4vw, 48px);
 }
 
@@ -56,16 +57,21 @@ a {
   z-index: 2;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  padding: 22px var(--gutter);
+  align-items: flex-start;
+  padding: 24px var(--gutter);
   pointer-events: none;
   font-size: 0.9rem;
 
   &__brand {
-    font-weight: 800;
-    font-size: 1.15rem;
-    letter-spacing: -0.03em;
+    font-weight: 600;
+    font-size: 0.95rem;
     pointer-events: auto;
+  }
+
+  &__tag {
+    margin-top: 2px;
+    font-size: 0.9rem;
+    color: var(--muted);
   }
 
   &__index {
@@ -83,29 +89,40 @@ a {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 56px;
+  bottom: 52px;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   pointer-events: none;
   transition: opacity 400ms ease, transform 400ms ease;
 
-  &__kind,
-  &__year {
-    font-size: 0.78rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+  &__arc {
+    width: 120px;
+    height: 22px;
     color: var(--muted);
   }
 
+  &__pill {
+    padding: 14px 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+  }
+
   &__title {
-    font-size: clamp(2rem, 5vw, 3.6rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  &__meta {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 }
 
@@ -130,14 +147,14 @@ a {
     padding: 8px 16px;
     margin-bottom: 18px;
     border-radius: 999px;
-    border: 1px solid rgba(20, 17, 15, 0.3);
+    border: 1px solid rgba(242, 242, 242, 0.3);
     background: transparent;
     color: var(--ink);
     cursor: pointer;
     transition: background 150ms ease;
 
     &:hover {
-      background: rgba(20, 17, 15, 0.08);
+      background: rgba(242, 242, 242, 0.1);
     }
   }
 

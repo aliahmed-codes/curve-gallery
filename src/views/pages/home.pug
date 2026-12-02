@@ -1,15 +1,19 @@
 canvas#stage.stage
 
 header.top
-  a.top__brand(href="/") Curve
+  div.top__left
+    a.top__brand(href="/") Curve
+    p.top__tag Web and motion experiments
   p.top__index
     span.top__current 01
     |  / 08
 
 main.caption
-  p.caption__kind Identity
-  h1.caption__title Aurora
-  p.caption__year 2026
+  svg.caption__arc(viewBox="0 0 120 22" aria-hidden="true")
+    path(d="M2 20 Q60 -6 118 20" fill="none" stroke="currentColor" stroke-width="1.5")
+  .caption__pill
+    h1.caption__title Aurora
+  p.caption__meta Identity, 2026
 
 .detail
   button.detail__back(type="button" data-back) Back
