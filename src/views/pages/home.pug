@@ -1,13 +1,21 @@
-include ../includes/navigation.pug
+canvas#stage.stage
 
-main.page-main
-  section.hero
-    h1 Home Page
-    p Welcome to the starter boilerplate.
-    ul
-      li Vite development server
-      li Sass styling support
-      li Pug template structure
-    #image-block
+header.top
+  a.top__brand(href="/") Curve
+  p.top__index
+    span.top__current 01
+    |  / 08
 
-include ../includes/footer.pug
+main.caption
+  p.caption__kind Identity
+  h1.caption__title Aurora
+  p.caption__year 2026
+
+.detail
+  button.detail__back(type="button" data-back) Back
+  p.detail__title Aurora
+  p.detail__meta Identity, 2026
+
+footer.hint
+  span Scroll or drag
+  span.hint__open Click to open
