@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "clips": "node scripts/render-clips.mjs"
   },
   "dependencies": {
     "pug": "^3.0.4",
@@ -16,5 +17,8 @@
     "vite-imagetools": "^10.0.0",
     "vite-plugin-image-optimizer": "^2.0.3",
     "vite-plugin-pug": "^0.4.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0"
   }
 }
