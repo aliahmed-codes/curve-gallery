@@ -2,15 +2,25 @@ import * as THREE from "three";
 import Motion from "./Motion";
 import Artwork from "./Artwork";
 import CurveMaterial from "./CurveMaterial";
+import VideoSource from "./VideoSource";
 import { GALLERY, PROJECTS } from "./config";
 
-const ASPECTS = [1.45, 0.78, 1.0, 1.3, 0.82, 1.6];
+const WIDE = 16 / 9;
+
+const LAYOUT = [
+  { type: "video", aspect: WIDE, start: 0.4, rate: 1 },
+  { type: "still", aspect: 0.8 },
+  { type: "video", aspect: 0.62, start: 2.6, rate: 1 },
+  { type: "still", aspect: 1.35 },
+  { type: "video", aspect: WIDE, start: 3.1, rate: 0.75 },
+  { type: "still", aspect: 1 },
+];
 
 export default class Gallery {
   constructor(scene, stage) {
     this.stage = stage;
     this.group = new THREE.Group();
-    this.group.position.z = -GALLERY.distance;
+    this.group.position.set(1.5, 0, -GALLERY.distance);
     this.group.visible = false;
     this.items = [];
     this.project = -1;
@@ -38,30 +48,52 @@ export default class Gallery {
 
     const project = PROJECTS[projectIndex];
     this.opened += 1;
-    const random = Motion.random(projectIndex * 977 + this.opened * 4099 + Date.now() % 9973);
+    const random = Motion.random(projectIndex * 977 + this.opened * 4099 + (Date.now() % 9973));
 
-    for (let i = 0; i < GALLERY.images; i++) {
-      const aspect = ASPECTS[(i + projectIndex) % ASPECTS.length];
-      const height = GALLERY.height * (aspect > 1.2 ? 0.9 : 1.1);
-      const width = height * aspect;
-      const texture = Artwork.texture(project, i, Math.round(640 * Math.min(aspect, 1.3)), Math.round(640 / Math.max(aspect, 0.8)), projectIndex + i);
-      const material = new CurveMaterial(texture);
+    LAYOUT.forEach((entry, i) => {
+      const height = entry.aspect > 1.5 ? GALLERY.height * 0.95 : entry.aspect < 0.7 ? GALLERY.height * 1.25 : GALLERY.height;
+      const width = height * entry.aspect;
       const geometry = new THREE.PlaneGeometry(width, height, 1, 36);
-      const mesh = new THREE.Mesh(geometry, material);
+      let source = null;
+      let material;
 
+      if (entry.type === "video") {
+        source = new VideoSource(`/clips/${project.slug}.mp4`, { start: entry.start, rate: entry.rate });
+        const crop = entry.aspect < 1 ? [entry.aspect / WIDE, 1, (1 - entry.aspect / WIDE) / 2, 0] : [1, 1, 0, 0];
+        material = new CurveMaterial(this.placeholder(project), { crop });
+      } else {
+        const w = Math.round(640 * Math.min(entry.aspect, 1.3));
+        const h = Math.round(640 / Math.max(entry.aspect, 0.8));
+        material = new CurveMaterial(Artwork.texture(project, i, w, h, projectIndex + i));
+      }
+
+      const mesh = new THREE.Mesh(geometry, material);
       this.group.add(mesh);
       this.items.push({
         mesh,
         material,
+        source,
         width,
         height,
-        x: (i % 2 === 0 ? -1 : 1) * (0.4 + random() * 0.9),
+        x: (i % 2 === 0 ? -1 : 1) * (0.3 + random() * 0.8),
         delay: random() * 0.38,
         jitter: (random() - 0.5) * 3.2,
       });
-    }
+    });
 
     this.layout();
+  }
+
+  placeholder(project) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 4;
+    canvas.height = 4;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = project.palette[0];
+    ctx.fillRect(0, 0, 4, 4);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   }
 
   layout() {
@@ -82,6 +114,7 @@ export default class Gallery {
       item.mesh.geometry.dispose();
       item.material.map.dispose();
       item.material.dispose();
+      if (item.source) item.source.dispose();
     });
 
     this.items = [];
@@ -131,8 +164,19 @@ export default class Gallery {
       const local = Motion.clamp((this.intro - item.delay) / (1 - 0.38), 0, 1);
       const arrive = 1 - Math.pow(1 - local, 3);
       const spread = 1 + (1 - arrive) * 1.1;
+      const y = item.y * spread * gap + this.scroll;
 
-      item.mesh.position.set(item.x + item.jitter * (1 - arrive), item.y * spread * gap + this.scroll, 0);
+      item.mesh.position.set(item.x + item.jitter * (1 - arrive), y, 0);
+
+      if (item.source) {
+        const onScreen = Math.abs(y) < 5 && this.presenceTarget > 0;
+
+        if (onScreen) item.source.play();
+        else item.source.pause();
+
+        item.material.setMap(item.source.ready ? item.source.texture : item.material.map);
+      }
+
       item.material.set(arrive * this.presence, 1, Motion.clamp(this.velocity * 0.08, -1, 1), bend + (1 - arrive) * 0.32);
     });
 
