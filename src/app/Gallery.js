@@ -27,6 +27,7 @@ export default class Gallery {
     this.scroll = 0;
     this.target = 0;
     this.velocity = 0;
+    this.time = 0;
     this.intro = 0;
     this.presence = 0;
     this.presenceTarget = 0;
@@ -150,6 +151,7 @@ export default class Gallery {
     if (!this.group.visible) return;
 
     const previous = this.scroll;
+    this.time += dt;
     this.scroll = Motion.damp(this.scroll, this.target, dt);
     this.velocity = (this.scroll - previous) / Math.max(dt, 0.001);
 
@@ -177,7 +179,12 @@ export default class Gallery {
         item.material.setMap(item.source.ready ? item.source.texture : item.material.map);
       }
 
-      item.material.set(arrive * this.presence, 1, Motion.clamp(this.velocity * 0.08, -1, 1), bend + (1 - arrive) * 0.32);
+      item.material.set(1, 1, Motion.clamp(this.velocity * 0.08, -1, 1), bend + (1 - arrive) * 0.32);
+      item.material.fx({
+        time: this.time + item.delay * 20,
+        velocity: Motion.clamp(this.velocity * 0.25, -2, 2),
+        reveal: Motion.clamp(arrive * this.presence * 1.15, 0, 1),
+      });
     });
 
     if (this.settled) {

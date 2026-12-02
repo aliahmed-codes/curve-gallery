@@ -13,11 +13,16 @@ export default class CurveMaterial extends THREE.ShaderMaterial {
       uniforms: {
         uMap: { value: map },
         uCrop: { value: new THREE.Vector4(...crop) },
+        uMouse: { value: new THREE.Vector2(0.5, 0.5) },
         uOpacity: { value: 1 },
         uShade: { value: 1 },
         uSheen: { value: 0 },
         uBend: { value: 0 },
         uCurve: { value: curve },
+        uTime: { value: 0 },
+        uVelocity: { value: 0 },
+        uHover: { value: 0 },
+        uReveal: { value: 1 },
       },
     });
   }
@@ -35,5 +40,13 @@ export default class CurveMaterial extends THREE.ShaderMaterial {
     this.uniforms.uShade.value = shade;
     this.uniforms.uSheen.value = sheen;
     this.uniforms.uBend.value = bend;
+  }
+
+  fx({ time, velocity = 0, hover = 0, reveal = 1, mouse = null }) {
+    this.uniforms.uTime.value = time;
+    this.uniforms.uVelocity.value = velocity;
+    this.uniforms.uHover.value = hover;
+    this.uniforms.uReveal.value = reveal;
+    if (mouse) this.uniforms.uMouse.value.copy(mouse);
   }
 }
