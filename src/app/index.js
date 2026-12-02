@@ -40,6 +40,11 @@ class App {
       else this.carousel.drag(dx);
     });
 
+    this.input.on("release", () => {
+      if (this.gallery.isOpen) this.gallery.release();
+      else this.carousel.release();
+    });
+
     this.input.on("wheel", (dx, dy) => {
       if (this.gallery.isOpen) this.gallery.wheel(dx, dy);
       else this.carousel.wheel(dx, dy);

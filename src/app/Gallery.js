@@ -27,6 +27,9 @@ export default class Gallery {
     this.scroll = 0;
     this.target = 0;
     this.velocity = 0;
+    this.spring = { v: 0 };
+    this.throw = 0;
+    this.lastDrag = 0;
     this.time = 0;
     this.intro = 0;
     this.presence = 0;
@@ -127,6 +130,7 @@ export default class Gallery {
     this.scroll = 0;
     this.target = 0;
     this.velocity = 0;
+    this.spring.v = 0;
     this.intro = 0;
     this.presence = 0;
     this.presenceTarget = 1;
@@ -138,8 +142,20 @@ export default class Gallery {
   }
 
   drag(dy) {
-    const unit = this.stage.unitsPerPixel(GALLERY.distance);
-    this.target = Motion.clamp(this.target - dy * unit * 1.1, 0, this.max);
+    const now = performance.now();
+    const dt = Math.max((now - this.lastDrag) / 1000, 0.004);
+    const move = -dy * this.stage.unitsPerPixel(GALLERY.distance) * 1.1;
+
+    this.target = Motion.clamp(this.target + move, 0, this.max);
+    this.throw += (Motion.clamp(move / dt, -40, 40) - this.throw) * 0.3;
+    this.lastDrag = now;
+  }
+
+  release() {
+    if (performance.now() - this.lastDrag > 90) this.throw = 0;
+
+    this.target = Motion.clamp(this.target + Motion.clamp(this.throw, -30, 30) * 0.28, 0, this.max);
+    this.throw = 0;
   }
 
   wheel(dx, dy) {
@@ -150,10 +166,9 @@ export default class Gallery {
   update(dt) {
     if (!this.group.visible) return;
 
-    const previous = this.scroll;
     this.time += dt;
-    this.scroll = Motion.damp(this.scroll, this.target, dt);
-    this.velocity = (this.scroll - previous) / Math.max(dt, 0.001);
+    this.scroll = Motion.spring(this.scroll, this.target, this.spring, 0.32, dt);
+    this.velocity = this.spring.v;
 
     this.intro = Motion.damp(this.intro, this.presenceTarget, dt, this.presenceTarget ? 1.5 : 3);
     this.presence = Motion.damp(this.presence, this.presenceTarget, dt, this.presenceTarget ? 3.2 : 5);

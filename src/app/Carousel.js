@@ -14,6 +14,9 @@ export default class Carousel {
     this.progress = 0;
     this.target = 0;
     this.velocity = 0;
+    this.spring = { v: 0 };
+    this.throw = 0;
+    this.lastDrag = 0;
     this.intro = 0;
     this.presence = 1;
     this.presenceTarget = 1;
@@ -68,13 +71,27 @@ export default class Carousel {
   }
 
   drag(dx) {
-    this.target -= dx / (window.innerWidth * 0.3);
+    const now = performance.now();
+    const dt = Math.max((now - this.lastDrag) / 1000, 0.004);
+    const move = -dx / (window.innerWidth * 0.3);
+
+    this.target += move;
+    this.throw += (Motion.clamp(move / dt, -8, 8) - this.throw) * 0.3;
+    this.lastDrag = now;
+    this.idle = 0;
+  }
+
+  release() {
+    if (performance.now() - this.lastDrag > 90) this.throw = 0;
+
+    this.target += Motion.clamp(this.throw, -6, 6) * 0.3;
+    this.throw = 0;
     this.idle = 0;
   }
 
   wheel(dx, dy) {
     const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    this.target += delta * 0.0026;
+    this.target += Motion.clamp(delta, -240, 240) * 0.0024;
     this.idle = 0;
   }
 
@@ -115,10 +132,10 @@ export default class Carousel {
     this.idle += dt;
     this.time += dt;
 
-    if (!dragging && this.idle > 0.12) this.target = Math.round(this.target);
+    if (!dragging && this.idle > 0.22) this.target = Math.round(this.target);
 
-    this.progress = Motion.damp(this.progress, this.target, dt);
-    this.velocity = (this.progress - previous) / Math.max(dt, 0.001);
+    this.progress = Motion.spring(this.progress, this.target, this.spring, 0.34, dt);
+    this.velocity = this.spring.v;
     this.intro = Motion.damp(this.intro, 1, dt, 1.6);
     this.presence = Motion.damp(this.presence, this.presenceTarget, dt, 7);
 
