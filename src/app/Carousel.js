@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import Motion from "./Motion";
-import Artwork from "./Artwork";
+import ClipPainter from "./ClipPainter";
 import CurveMaterial from "./CurveMaterial";
-import { CAROUSEL, PROJECTS } from "./config";
+import VideoSource from "./VideoSource";
+import { CAROUSEL, CLIP, PROJECTS } from "./config";
 
 export default class Carousel {
   constructor(scene) {
     this.group = new THREE.Group();
-    this.group.position.y = 0.5;
+    this.group.position.y = 0.35;
     this.progress = 0;
     this.target = 0;
     this.velocity = 0;
@@ -20,16 +21,30 @@ export default class Carousel {
     this.mouse = new THREE.Vector2();
 
     this.items = PROJECTS.map((project, i) => {
-      const texture = Artwork.texture(project, i, 640, 920, 1);
-      const material = new CurveMaterial(texture);
-      const geometry = new THREE.PlaneGeometry(CAROUSEL.width, CAROUSEL.height, 1, 1);
+      const poster = this.poster(project, i);
+      const material = new CurveMaterial(poster, { curve: 1 / CAROUSEL.radius });
+      const geometry = new THREE.PlaneGeometry(CAROUSEL.width, CAROUSEL.height, 36, 1);
       const mesh = new THREE.Mesh(geometry, material);
+      const source = new VideoSource(`/clips/${project.slug}.mp4`);
+
       mesh.userData.index = i;
       this.group.add(mesh);
-      return { mesh, material, lift: 0 };
+      return { mesh, material, poster, source, lift: 0 };
     });
 
     scene.add(this.group);
+  }
+
+  poster(project, index) {
+    const canvas = document.createElement("canvas");
+    canvas.width = CLIP.width;
+    canvas.height = CLIP.height;
+    ClipPainter.paint(canvas, 1.6, index, project);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
   }
 
   get active() {
@@ -37,14 +52,14 @@ export default class Carousel {
   }
 
   drag(dx) {
-    const perItem = window.innerWidth * 0.17;
+    const perItem = window.innerWidth * 0.3;
     this.target = Motion.clamp(this.target - dx / perItem, -0.4, PROJECTS.length - 0.6);
     this.idle = 0;
   }
 
   wheel(dx, dy) {
     const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    this.target = Motion.clamp(this.target + delta * 0.0028, -0.4, PROJECTS.length - 0.6);
+    this.target = Motion.clamp(this.target + delta * 0.0026, -0.4, PROJECTS.length - 0.6);
     this.idle = 0;
   }
 
@@ -85,8 +100,8 @@ export default class Carousel {
     this.intro = Motion.damp(this.intro, 1, dt, 1.6);
     this.presence = Motion.damp(this.presence, this.presenceTarget, dt, 7);
 
-    const spread = 1 + (1 - this.intro) * 1.1;
-    const sheen = Motion.clamp(this.velocity * 0.35, -1, 1);
+    const spread = 1 + (1 - this.intro) * 0.9;
+    const sheen = Motion.clamp(this.velocity * 0.3, -1, 1);
 
     this.items.forEach((item, i) => {
       const rel = i - this.progress;
@@ -97,17 +112,24 @@ export default class Carousel {
 
       item.lift = Motion.damp(item.lift, hover, dt, 8);
 
-      const radius = CAROUSEL.radius - focus * 0.55 - item.lift * 0.35;
+      const radius = CAROUSEL.radius - focus * 0.4 - item.lift * 0.3;
       item.mesh.position.set(Math.sin(angle) * radius, 0, -Math.cos(angle) * radius);
       item.mesh.rotation.y = -angle;
-      item.mesh.scale.setScalar(1 + focus * 0.1);
+      item.mesh.scale.setScalar(1 + focus * 0.06);
 
-      const fade = 1 - Motion.smooth(2.4, 4.4, near);
+      const fade = 1 - Motion.smooth(1.6, 3.2, near);
       const entrance = Motion.smooth(0, 1, this.intro * 1.4 - near * 0.12);
       const opacity = fade * entrance * this.presence;
 
       item.mesh.visible = opacity > 0.01;
-      item.material.set(opacity, 0.62 + focus * 0.38 + item.lift * 0.06, sheen);
+
+      const watch = near < 1.7 && this.presenceTarget > 0 && this.presence > 0.4;
+
+      if (watch) item.source.play();
+      else item.source.pause();
+
+      item.material.setMap(item.source.ready ? item.source.texture : item.poster);
+      item.material.set(opacity, 0.5 + focus * 0.5 + item.lift * 0.05, sheen);
     });
   }
 }
