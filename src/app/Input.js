@@ -11,7 +11,7 @@ export default class Input {
     window.addEventListener("pointermove", (event) => this.onMove(event));
     window.addEventListener("pointerup", (event) => this.onUp(event));
     window.addEventListener("pointercancel", (event) => this.onUp(event));
-    window.addEventListener("wheel", (event) => this.emit("wheel", event.deltaX, event.deltaY), { passive: true });
+    window.addEventListener("wheel", (event) => this.onWheel(event), { passive: true });
     window.addEventListener("keydown", (event) => this.emit("key", event.key));
   }
 
@@ -21,6 +21,11 @@ export default class Input {
 
   emit(name, ...args) {
     this.handlers[name].forEach((handler) => handler(...args));
+  }
+
+  onWheel(event) {
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+    this.emit("wheel", event.deltaX * unit, event.deltaY * unit);
   }
 
   onDown(event) {
