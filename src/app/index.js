@@ -2,8 +2,9 @@ import Stage from "./Stage";
 import Input from "./Input";
 import Carousel from "./Carousel";
 import Gallery from "./Gallery";
-import TitleRoll from "./TitleRoll";
+import TitleReel from "./TitleReel";
 import Progress from "./Progress";
+import Motion from "./Motion";
 import { PROJECTS } from "./config";
 
 class App {
@@ -13,7 +14,7 @@ class App {
     this.input = new Input(this.stage.canvas);
     this.carousel = new Carousel(this.stage.scene);
     this.gallery = new Gallery(this.stage.scene, this.stage);
-    this.roll = new TitleRoll(document.querySelector(".roll"));
+    this.reel = new TitleReel(document.querySelector(".reel"), PROJECTS);
     this.progress = new Progress(document.querySelector(".progress"), PROJECTS.length, (i) => this.select(i));
     this.ui = {
       current: document.querySelector(".top__current"),
@@ -27,7 +28,7 @@ class App {
 
     this.bind();
     this.stage.resize();
-    this.label(0, 1);
+    this.label(0);
     requestAnimationFrame((now) => this.tick(now));
   }
 
@@ -79,7 +80,7 @@ class App {
   }
 
   open(index) {
-    this.label(index, 1);
+    this.label(index);
     this.carousel.show(false);
     this.gallery.open(index);
     this.root.classList.add("is-gallery");
@@ -92,16 +93,22 @@ class App {
     this.root.classList.remove("is-gallery");
   }
 
-  label(index, direction) {
+  label(index) {
     if (index === this.shown) return;
 
     const project = PROJECTS[index];
     this.shown = index;
-    this.roll.set(project.title, direction);
+    this.reel.label(project.title);
     this.ui.current.textContent = String(index + 1).padStart(2, "0");
     this.ui.meta.textContent = `${project.kind}, ${project.year}`;
     this.ui.detailTitle.textContent = project.title;
     this.ui.detailMeta.textContent = `${project.kind}, ${project.year}`;
+  }
+
+  fadeMeta(progress) {
+    const between = Math.abs(progress - Math.round(progress));
+    const fade = 1 - Motion.smooth(0.08, 0.4, between);
+    this.ui.meta.style.opacity = String(fade);
   }
 
   tick(now) {
@@ -115,12 +122,14 @@ class App {
       const hit = this.carousel.hit(pointer.x, pointer.y, this.stage.camera);
       this.carousel.hover(hit);
       document.body.classList.toggle("is-hovering", hit.index >= 0 && !this.input.down);
-      this.label(this.carousel.active, this.carousel.velocity >= 0 ? 1 : -1);
+      this.label(this.carousel.active);
     }
 
     this.carousel.update(dt, this.input.down && !open);
     this.gallery.update(dt);
     this.progress.update(this.carousel.position);
+    this.reel.update(this.carousel.progress);
+    this.fadeMeta(this.carousel.progress);
     this.stage.update(dt, pointer, open ? this.gallery.velocity * 0.2 : this.carousel.velocity);
     this.stage.render();
 
