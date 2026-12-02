@@ -5,10 +5,12 @@ import CurveMaterial from "./CurveMaterial";
 import VideoSource from "./VideoSource";
 import { CAROUSEL, CLIP, PROJECTS } from "./config";
 
+const COUNT = PROJECTS.length;
+
 export default class Carousel {
   constructor(scene) {
     this.group = new THREE.Group();
-    this.group.position.y = 0.35;
+    this.group.position.y = 0.55;
     this.progress = 0;
     this.target = 0;
     this.velocity = 0;
@@ -16,7 +18,9 @@ export default class Carousel {
     this.presence = 1;
     this.presenceTarget = 1;
     this.idle = 0;
+    this.time = 0;
     this.hovered = -1;
+    this.hoverUv = new THREE.Vector2(0.5, 0.5);
     this.ray = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
 
@@ -29,7 +33,7 @@ export default class Carousel {
 
       mesh.userData.index = i;
       this.group.add(mesh);
-      return { mesh, material, poster, source, lift: 0 };
+      return { mesh, material, poster, source, lift: 0, mouse: new THREE.Vector2(0.5, 0.5) };
     });
 
     scene.add(this.group);
@@ -47,29 +51,42 @@ export default class Carousel {
     return texture;
   }
 
+  static wrap(value) {
+    return ((value % COUNT) + COUNT) % COUNT;
+  }
+
+  static signed(value) {
+    return value - COUNT * Math.round(value / COUNT);
+  }
+
   get active() {
-    return Motion.clamp(Math.round(this.target), 0, PROJECTS.length - 1);
+    return Carousel.wrap(Math.round(this.progress));
+  }
+
+  get position() {
+    return Carousel.wrap(this.progress);
   }
 
   drag(dx) {
-    const perItem = window.innerWidth * 0.3;
-    this.target = Motion.clamp(this.target - dx / perItem, -0.4, PROJECTS.length - 0.6);
+    this.target -= dx / (window.innerWidth * 0.3);
     this.idle = 0;
   }
 
   wheel(dx, dy) {
     const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    this.target = Motion.clamp(this.target + delta * 0.0026, -0.4, PROJECTS.length - 0.6);
+    this.target += delta * 0.0026;
     this.idle = 0;
   }
 
   goTo(index) {
-    this.target = Motion.clamp(index, 0, PROJECTS.length - 1);
+    const here = Math.round(this.target);
+    this.target = here + Carousel.signed(index - here);
     this.idle = 0;
   }
 
   step(direction) {
-    this.goTo(this.active + direction);
+    this.target = Math.round(this.target) + direction;
+    this.idle = 0;
   }
 
   hit(x, y, camera) {
@@ -77,11 +94,15 @@ export default class Carousel {
     this.ray.setFromCamera(this.mouse, camera);
     const visible = this.items.filter((item) => item.mesh.visible).map((item) => item.mesh);
     const hits = this.ray.intersectObjects(visible);
-    return hits.length ? hits[0].object.userData.index : -1;
+
+    if (!hits.length) return { index: -1, uv: null };
+
+    return { index: hits[0].object.userData.index, uv: hits[0].uv };
   }
 
-  hover(index) {
-    this.hovered = index;
+  hover(hit) {
+    this.hovered = hit.index;
+    if (hit.uv && hit.index >= 0) this.items[hit.index].mouse.copy(hit.uv);
   }
 
   show(visible) {
@@ -92,8 +113,9 @@ export default class Carousel {
     const previous = this.progress;
 
     this.idle += dt;
+    this.time += dt;
 
-    if (!dragging && this.idle > 0.12) this.target = Motion.clamp(Math.round(this.target), 0, PROJECTS.length - 1);
+    if (!dragging && this.idle > 0.12) this.target = Math.round(this.target);
 
     this.progress = Motion.damp(this.progress, this.target, dt);
     this.velocity = (this.progress - previous) / Math.max(dt, 0.001);
@@ -102,9 +124,10 @@ export default class Carousel {
 
     const spread = 1 + (1 - this.intro) * 0.9;
     const sheen = Motion.clamp(this.velocity * 0.3, -1, 1);
+    const speed = Motion.clamp(this.velocity * 0.5, -2, 2);
 
     this.items.forEach((item, i) => {
-      const rel = i - this.progress;
+      const rel = Carousel.signed(i - this.progress);
       const near = Math.abs(rel);
       const angle = rel * CAROUSEL.step * spread;
       const focus = 1 - Motion.smooth(0, 1, near);
@@ -129,7 +152,14 @@ export default class Carousel {
       else item.source.pause();
 
       item.material.setMap(item.source.ready ? item.source.texture : item.poster);
-      item.material.set(opacity, 0.5 + focus * 0.5 + item.lift * 0.05, sheen);
+      item.material.set(fade, 0.5 + focus * 0.5 + item.lift * 0.05, sheen);
+      item.material.fx({
+        time: this.time + i * 3.1,
+        velocity: speed,
+        hover: item.lift,
+        reveal: Motion.clamp(entrance * this.presence * 1.15, 0, 1),
+        mouse: item.mouse,
+      });
     });
   }
 }
